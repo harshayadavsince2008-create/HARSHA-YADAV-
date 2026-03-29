@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Harsha Yadav | Elite Portfolio</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script type="module" src="https://unpkg.com/@splinetool/viewer@1.0.28/build/spline-viewer.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700;900&family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@300;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { margin: 0; padding: 0; background: #000; font-family: 'Inter', sans-serif; overflow-x: hidden; color: white; scroll-behavior: smooth; }
+
+        /* --- INTRO SHADER LAYER --- */
+        #intro-layer { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1000; background: black; display: flex; align-items: center; justify-content: center; }
+        #intro-canvas { position: absolute; inset: 0; z-index: 0; }
+        .intro-white { color: white; font-weight: 900; text-transform: uppercase; font-style: italic; font-family: 'Space Grotesk', sans-serif; z-index: 10; pointer-events: none; }
+        .fade-out { opacity: 0; transition: opacity 1s ease-in-out; pointer-events: none; }
+
+        /* --- SPLINE WATERMARK HIDE --- */
+        spline-viewer { width: 100%; height: 100%; }
+        /* CSS Hack to target the shadow-dom logo if possible */
+        #spline-logo { display: none !important; }
+
+        /* --- MATRIX NAME --- */
+        .matrix-char { display: inline-block; width: 1ch; text-align: center; }
+        .matrix-glow { color: #00ff00; text-shadow: 0 0 12px rgba(0, 255, 0, 0.8); }
+        .is-matrix { color: #ffffff; text-shadow: 0 0 8px rgba(255, 255, 255, 0.5); }
+
+        /* --- TYPEWRITER --- */
+        .typewriter-cursor { display: inline-block; width: 3px; height: 1.2em; background-color: white; margin-left: 8px; animation: blink 0.8s infinite; vertical-align: middle; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        /* --- BACKGROUNDS --- */
+        #main-site { display: none; opacity: 0; transition: opacity 1.5s ease-in-out; }
+        #hills-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -10; pointer-events: none; }
+        #celestial-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -5; pointer-events: none; }
+
+        /* --- GLOW BOXES --- */
+        .glow-box {
+            font-family: 'JetBrains Mono', monospace;
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+            border: 1px solid rgba(99, 102, 241, 0.4);
+            background: rgba(15, 15, 20, 0.6);
+            backdrop-filter: blur(12px);
+        }
+        .glow-box:hover {
+            transform: scale(1.05) translateY(-5px);
+            border-color: #22d3ee;
+            box-shadow: 0 0 30px rgba(34, 211, 238, 0.4);
+        }
+
+        .profile-mask { border-radius: 20px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 25px 50px rgba(0,0,0,0.9); }
+        .award-badge { font-family: 'JetBrains Mono', monospace; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.5); box-shadow: 0 0 15px rgba(99, 102, 241, 0.2); backdrop-filter: blur(10px); }
+
+        /* --- HONOURS --- */
+        .honour-pill { display: flex; flex-direction: row; align-items: center; gap: 16px; padding: 16px 24px; white-space: nowrap; }
+        .marquee-wrapper { width: 100%; overflow: hidden; padding: 40px 0; position: relative; }
+        .marquee-content { display: flex; gap: 30px; width: max-content; animation: scroll 40s linear infinite; }
+        @keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .marquee-img { height: 280px; aspect-ratio: 3/4; object-fit: cover; border-radius: 15px; border: 1px solid rgba(255,255,255,0.1); }
+
+        /* --- GOAL DESIGN FIX --- */
+        .huge-watermark { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 15vw; font-weight: 900; color: transparent; -webkit-text-stroke: 1px rgba(255, 255, 255, 0.08); white-space: nowrap; z-index: 1; pointer-events: none; text-transform: uppercase; font-family: 'Space Grotesk', sans-serif; }
+        .layered-item { overflow: hidden; position: relative; list-style: none; }
+        .layered-item p { margin: 0; padding: 0 15px; white-space: nowrap; font-family: 'Space Grotesk', sans-serif; }
+
+        /* --- CONNECT ICONS --- */
+        .connect-icon-btn { width: 100px; height: 100px; border-radius: 50%; display: flex; justify-content: center; align-items: center; background: rgba(255,255,255,0.03); border: 2px solid rgba(255,255,255,0.1); transition: all 0.5s ease; cursor: pointer; }
+        .whatsapp-btn { border-color: #25D366; box-shadow: 0 0 20px rgba(37, 211, 102, 0.3); }
+        .whatsapp-btn:hover { background: #25D366; box-shadow: 0 0 60px rgba(37, 211, 102, 0.8); transform: scale(1.15); }
+        .gmail-btn { border-color: #ea4335; box-shadow: 0 0 20px rgba(234, 67, 53, 0.3); }
+        .gmail-btn:hover { background: linear-gradient(135deg, #4285f4, #ea4335, #fbbc05, #34a853); box-shadow: 0 0 60px rgba(234, 67, 53, 0.8); transform: scale(1.15); }
+    </style>
+</head>
+<body>
+
+    <div id="intro-layer">
+        <canvas id="intro-canvas"></canvas>
+        <div class="relative z-10 h-[100px] md:h-[180px] overflow-hidden pointer-events-none">
+            <div id="greeting-list" class="flex flex-col items-center transition-transform duration-700"></div>
+        </div>
+    </div>
+
+    <main id="main-site" class="min-h-screen">
+        <div id="hills-container"></div>
+        <canvas id="celestial-canvas"></canvas>
+
+        <nav class="fixed top-0 w-full z-[90] py-6 px-10 flex justify-between items-center font-mono">
+            <div class="text-xl font-bold italic text-white">HY.</div>
+            <div class="hidden md:flex space-x-10 text-[10px] uppercase tracking-[0.4em] text-zinc-400 font-medium">
+                <a href="#goal" class="hover:text-white transition-colors">Goal</a>
+                <a href="#honours" class="hover:text-white transition-colors">Honours</a>
+                <a href="#projects" class="hover:text-white transition-colors">Projects</a>
+                <a href="#connect" class="hover:text-white transition-colors">Connect</a>
+            </div>
+        </nav>
+
+        <section class="min-h-screen flex flex-col md:flex-row items-center justify-center px-10 md:px-24 pt-20 gap-16">
+            <div class="w-full md:w-[40%] flex flex-col items-center gap-6">
+                <div class="profile-mask w-full max-w-[380px] aspect-[4/5]">
+                    <img src="harsha-profile.jpg" alt="Harsha Yadav" class="w-full h-full object-cover transition-transform duration-700 hover:scale-110">
+                </div>
+                <div class="award-badge px-8 py-3 rounded-xl flex items-center gap-3">
+                    <span class="text-xl">🥇</span>
+                    <span class="text-xs font-black uppercase tracking-[0.2em] text-cyan-400">National Awardee</span>
+                </div>
+            </div>
+            <div class="w-full md:w-[60%] space-y-6">
+                <div class="mb-24 min-h-[40px]">
+                    <span class="text-xl uppercase tracking-[0.3em] font-bold text-zinc-500">I like to </span>
+                    <span id="typewriter-text" class="text-3xl uppercase tracking-[0.3em] font-black"></span>
+                    <span class="typewriter-cursor"></span>
+                </div>
+                <div class="space-y-4">
+                    <h2 class="text-indigo-400 uppercase tracking-[0.5em] text-[10px] font-bold font-mono">Strategic Digital Architect</h2>
+                    <div id="matrix-name" class="text-4xl md:text-6xl lg:text-7xl font-black italic tracking-tighter uppercase leading-tight min-h-[1.1em] whitespace-nowrap font-serif"></div>
+                </div>
+                <p class="text-zinc-400 text-lg leading-relaxed max-w-xl font-light">Engineering elite digital experiences with <span class="text-white italic font-bold">Precision</span>. Bridging complex technical architecture with premium visual storytelling.</p>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
+                    <div class="tag-pill glow-box p-4 rounded-lg text-center"><div class="text-[10px] font-bold uppercase tracking-widest text-zinc-300">Innovation</div></div>
+                    <div class="tag-pill glow-box p-4 rounded-lg text-center"><div class="text-[10px] font-bold uppercase tracking-widest text-zinc-300">Excellence</div></div>
+                    <div class="tag-pill glow-box p-4 rounded-lg text-center"><div class="text-[10px] font-bold uppercase tracking-widest text-zinc-300">Design</div></div>
+                    <div class="tag-pill glow-box p-4 rounded-lg text-center"><div class="text-[10px] font-bold uppercase tracking-widest text-zinc-300">Precision</div></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="goal" class="min-h-screen relative flex flex-col md:flex-row items-center justify-center border-t border-zinc-900 bg-black/60 px-10 md:px-20 overflow-hidden">
+            <div class="huge-watermark">MY GOAL</div>
+            <div class="w-full md:w-1/2 flex flex-col items-center justify-center z-10 text-center">
+                <h2 class="text-zinc-500 uppercase tracking-[1em] text-[10px] font-bold mb-16 font-mono">Mission Parameters</h2>
+                <div id="goal-layered-text" class="layered-container py-12 font-black tracking-[-2px] uppercase antialiased">
+                    <ul id="layered-list" class="list-none p-0 m-0 flex flex-col items-center"></ul>
+                </div>
+            </div>
+            <div class="w-full md:w-1/2 flex flex-col items-center justify-center pt-20 md:pt-0 z-10 relative">
+                <div class="robot-container">
+                    <div style="width:110px; height:120px; background:linear-gradient(135deg, #27272a, #000); border:1px solid rgba(34, 211, 238, 0.3); border-radius:40px; margin:0 auto; position:relative; z-index:5;">
+                        <div style="width: 80px; height: 12px; background: #00f7ff; box-shadow: 0 0 25px #00f7ff; border-radius: 10px; margin: 45px auto 0;"></div>
+                    </div>
+                    <div style="width: 130px; height: 120px; background: #09090b; border: 1px solid rgba(255,255,255,0.1); border-radius: 15px 15px 60px 60px; margin: 5px auto 0; display: flex; justify-content: center; align-items: center;">
+                        <div class="reactor-core-v6"><div style="width: 15px; height: 15px; background: #00ff88; border-radius: 50%; box-shadow: 0 0 15px #00ff88;"></div></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="honours" class="min-h-screen relative flex flex-col items-center justify-center border-t border-zinc-900 bg-black/40 py-24 overflow-hidden">
+            <div class="z-10 text-center mb-16"><h2 class="text-5xl md:text-8xl font-black tracking-tighter uppercase italic font-serif">Decorated <span class="text-cyan-400">Honours</span></h2></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 z-10 max-w-6xl w-full px-6 mb-20">
+                <div class="honour-pill glow-box"><span>🥇</span><div class="text-xs font-bold uppercase tracking-widest">Twice National Awardee</div></div>
+                <div class="honour-pill glow-box"><span>🥇</span><div class="text-xs font-bold uppercase tracking-widest">State Level Awardee</div></div>
+                <div class="honour-pill glow-box"><span>🥇</span><div class="text-xs font-bold uppercase tracking-widest">District Level Awardee</div></div>
+                <div class="honour-pill glow-box"><span>🥇</span><div class="text-xs font-bold uppercase tracking-widest">Inter-College Awardee</div></div>
+            </div>
+            <div class="marquee-wrapper">
+                <div class="marquee-content">
+                    <img src="photo1.jpg" class="marquee-img"><img src="photo2.jpg" class="marquee-img"><img src="photo3.jpg" class="marquee-img"><img src="photo4.jpg" class="marquee-img"><img src="photo5.jpg" class="marquee-img">
+                    <img src="photo1.jpg" class="marquee-img"><img src="photo2.jpg" class="marquee-img"><img src="photo3.jpg" class="marquee-img"><img src="photo4.jpg" class="marquee-img"><img src="photo5.jpg" class="marquee-img">
+                </div>
+            </div>
+        </section>
+
+        <section id="projects" class="min-h-screen border-t border-zinc-900 bg-black/60 py-32 px-10 md:px-24">
+            <div class="text-center mb-24"><h2 class="text-5xl md:text-8xl font-black tracking-tighter uppercase italic font-serif">Strategic <span class="text-cyan-400">Deployments</span></h2></div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-7xl mx-auto">
+                <div class="glow-box p-8 rounded-2xl"><h3 class="text-xs font-bold uppercase mb-4">⚡ Ionic Thrusters</h3><p class="text-zinc-500 text-[10px] leading-relaxed">Developing high-voltage plasma propulsion systems for deep-space applications.</p></div>
+                <div class="glow-box p-8 rounded-2xl"><h3 class="text-xs font-bold uppercase mb-4">🧲 Electromagnetic Coil Gun</h3><p class="text-zinc-500 text-[10px] leading-relaxed">Kinetic energy acceleration utilizing precision-timed magnetic field stages.</p></div>
+                <div class="glow-box p-8 rounded-2xl"><h3 class="text-xs font-bold uppercase mb-4">🚨 Laser Security System</h3><p class="text-zinc-500 text-[10px] leading-relaxed">Multi-point tripwire grid with high-sensitivity IR photon detection.</p></div>
+                <div class="glow-box p-8 rounded-2xl"><h3 class="text-xs font-bold uppercase mb-4">⏱️ Automatic Sports Timer</h3><p class="text-zinc-500 text-[10px] leading-relaxed">Micro-second accuracy tracking system integrated with IoT hardware.</p></div>
+                <div class="glow-box p-8 rounded-2xl"><h3 class="text-xs font-bold uppercase mb-4">🦾 Robotic Arm</h3><p class="text-zinc-500 text-[10px] leading-relaxed">Automation through microcontroller.</p></div>
+                <div class="glow-box p-8 rounded-2xl"><h3 class="text-xs font-bold uppercase mb-4">🌐 Professional Websites</h3><p class="text-zinc-500 text-[10px] leading-relaxed">Architecting elite digital ecosystems with modern full-stack performance.</p></div>
+                <div class="glow-box md:col-span-3 p-8 rounded-2xl"><h3 class="text-sm font-bold uppercase text-cyan-400">🤝 Project Mentorship</h3><p class="text-zinc-400 text-[11px] mt-2">Guiding juniors through science and stuff.</p></div>
+            </div>
+        </section>
+
+        <section id="connect" class="min-h-screen relative flex flex-col items-center justify-center border-t border-zinc-900 bg-black overflow-hidden py-10">
+            <h2 class="text-4xl md:text-8xl font-black tracking-tighter uppercase italic font-serif mb-6 text-center z-10">Initiate <span class="text-cyan-400">Contact</span></h2>
+            
+            <div class="relative w-full h-[500px] flex items-center justify-center">
+                <spline-viewer url="https://prod.spline.design/PyzDhpQ9E5f1E3MT/scene.splinecode" class="absolute inset-0 z-0"></spline-viewer>
+                
+                <div class="flex gap-16 z-20 mt-40">
+                    <a href="https://wa.me/9113892815?text=hey%20im%20intrested%20in%20ur%20website" target="_blank" class="connect-icon-btn whatsapp-btn">
+                        <svg viewBox="0 0 24 24" style="fill:white; width:45px;"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+                    </a>
+                    <a href="mailto:harshayadavsince2008@gmail.com" class="connect-icon-btn gmail-btn">
+                        <svg viewBox="0 0 24 24" style="fill:white; width:45px;"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                    </a>
+                </div>
+            </div>
+
+            <div class="mt-10 text-zinc-700 text-[10px] font-black uppercase tracking-[0.4em] font-mono text-center">
+                2026 HARSHA YADAV | 9113892815 | BANGALORE
+            </div>
+        </section>
+    </main>
+
+    <script>
+        /* --- 1. NEON INTRO SHADER --- */
+        function initNeonIntro() {
+            const scene = new THREE.Scene(); const camera = new THREE.Camera(); camera.position.z = 1;
+            const u = { time: { value: 1.0 }, resolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) } };
+            const mat = new THREE.ShaderMaterial({ uniforms: u, 
+                vertexShader: `void main() { gl_Position = vec4(position, 1.0); }`, 
+                fragmentShader: `precision highp float; uniform vec2 resolution; uniform float time; void main() { vec2 uv = (gl_FragCoord.xy * 2.0 - resolution.xy) / min(resolution.x, resolution.y); float t = time * 0.05; vec3 color = vec3(0.0); for(int j = 0; j < 3; j++){ for(int i=0; i < 5; i++){ color[j] += 0.002*float(i*i) / abs(fract(t - 0.01*float(j)+float(i)*0.01)*5.0 - length(uv) + mod(uv.x+uv.y, 0.2)); } } gl_FragColor = vec4(color, 1.0); }` 
+            });
+            scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+            const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('intro-canvas') }); 
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            function animate() { requestAnimationFrame(animate); u.time.value += 0.015; renderer.render(scene, camera); } animate();
+        }
+        initNeonIntro();
+
+        /* --- 2. GREETINGS & TRANSITION --- */
+        const GREETINGS = ["Hello", "Hola", "Vamous", "Jambo", "G'day", "Ciao", "Konnichiwa", "Namaste"];
+        const list = document.getElementById('greeting-list');
+        GREETINGS.forEach(word => {
+            const div = document.createElement('div'); div.className = "h-[80px] md:h-[180px] flex items-center justify-center w-screen";
+            div.innerHTML = `<span class="intro-white text-4xl md:text-9xl tracking-tighter">${word}</span>`;
+            list.appendChild(div);
+        });
+        let gIdx = 0;
+        const scroll = setInterval(() => { if (gIdx < GREETINGS.length - 1) { gIdx++; list.style.transform = `translateY(-${gIdx * (window.innerWidth < 768 ? 80 : 180)}px)`; } }, 600);
+        setTimeout(() => {
+            clearInterval(scroll);
+            document.getElementById('intro-layer').classList.add('fade-out');
+            setTimeout(() => {
+                document.getElementById('intro-layer').style.display = 'none';
+                document.getElementById('main-site').style.display = 'block';
+                setTimeout(() => {
+                    document.getElementById('main-site').style.opacity = '1';
+                    startMatrix("HARSHA YADAV"); initGLSLHills(); initTypewriter(); initCelestialOrb(); initLayeredGoalText();
+                }, 100);
+            }, 1000);
+        }, 5000);
+
+        /* --- 3. BACKGROUND GLSL HILLS --- */
+        function initGLSLHills() {
+            const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight); document.getElementById('hills-container').appendChild(renderer.domElement);
+            const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 1, 10000);
+            camera.position.set(0, 16, 125); camera.lookAt(new THREE.Vector3(0, 28, 0));
+            const uniforms = { time: { type: 'f', value: 0 } };
+            const mat = new THREE.RawShaderMaterial({ uniforms, transparent: true,
+                vertexShader: `precision highp float; attribute vec3 position; uniform mat4 projectionMatrix; uniform mat4 modelViewMatrix; uniform float time; varying vec3 vPosition;
+                    mat4 rotateMatrixX(float r) { return mat4(1.0, 0.0, 0.0, 0.0, 0.0, cos(r), -sin(r), 0.0, 0.0, sin(r), cos(r), 0.0, 0.0, 0.0, 0.0, 1.0); }
+                    vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; } vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; } vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); } vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; } vec3 fade(vec3 t) { return t*t*t*(t*(t*6.0-15.0)+10.0); }
+                    float cnoise(vec3 P) {
+                        vec3 Pi0 = floor(P); vec3 Pi1 = Pi0 + vec3(1.0); Pi0 = mod289(Pi0); Pi1 = mod289(Pi1); vec3 Pf0 = fract(P); vec3 Pf1 = Pf0 - vec3(1.0);
+                        vec4 ix = vec4(Pi0.x, Pi1.x, Pi0.x, Pi1.x); vec4 iy = vec4(Pi0.yy, Pi1.yy); vec4 iz0 = Pi0.zzzz; vec4 iz1 = Pi1.zzzz;
+                        vec4 ixy = permute(permute(ix) + iy); vec4 ixy0 = permute(ixy + iz0); vec4 ixy1 = permute(ixy + iz1);
+                        vec4 gx0 = ixy0 * (1.0 / 7.0); vec4 gy0 = fract(floor(gx0) * (1.0 / 7.0)) - 0.5; gx0 = fract(gx0); vec4 gz0 = vec4(0.5) - abs(gx0) - abs(gy0); vec4 sz0 = step(gz0, vec4(0.0)); gx0 -= sz0 * (step(0.0, gx0) - 0.5); gy0 -= sz0 * (step(0.0, gy0) - 0.5);
+                        vec4 gx1 = ixy1 * (1.0 / 7.0); vec4 gy1 = fract(floor(gx1) * (1.0 / 7.0)) - 0.5; gx1 = fract(gx1); vec4 gz1 = vec4(0.5) - abs(gx1) - abs(gy1); vec4 sz1 = step(gz1, vec4(0.0)); gx1 -= sz1 * (step(0.0, gx1) - 0.5); gy1 -= sz1 * (step(0.0, gy1) - 0.5);
+                        vec3 g000 = vec3(gx0.x,gy0.x,gz0.x); vec3 g100 = vec3(gx0.y,gy0.y,gz0.y); vec3 g010 = vec3(gx0.z,gy0.z,gz0.z); vec3 g110 = vec3(gx0.w,gy0.w,gz0.w);
+                        vec3 g001 = vec3(gx1.x,gy1.x,gz1.x); vec3 g101 = vec3(gx1.y,gy1.y,gz1.y); vec3 g011 = vec3(gx1.z,gy1.z,gz1.z); vec3 g111 = vec3(gx1.w,gy1.w,gz1.w);
+                        vec4 norm0 = taylorInvSqrt(vec4(dot(g000, g000), dot(g010, g010), dot(g100, g100), dot(g110, g110))); g000 *= norm0.x; g010 *= norm0.y; g100 *= norm0.z; g110 *= norm0.w;
+                        float n000 = dot(g000, Pf0); float n100 = dot(g100, vec3(Pf1.x, Pf0.yz)); float n010 = dot(g010, vec3(Pf0.x, Pf1.y, Pf0.z)); float n110 = dot(g110, vec3(Pf1.xy, Pf0.z));
+                        float n001 = dot(g001, vec3(Pf0.xy, Pf1.z)); float n101 = dot(g101, vec3(Pf1.x, Pf0.y, Pf1.z)); float n011 = dot(g011, vec3(Pf0.x, Pf1.yz)); float n111 = dot(g111, Pf1);
+                        vec3 fade_xyz = fade(Pf0); vec4 n_z = mix(vec4(n000, n100, n010, n110), vec4(n001, n101, n011, n111), fade_xyz.z);
+                        vec2 n_yz = mix(n_z.xy, n_z.zw, fade_xyz.y); float n_xyz = mix(n_yz.x, n_yz.y, fade_xyz.x); return 2.2 * n_xyz;
+                    }
+                    void main() {
+                        vec3 uP = (rotateMatrixX(radians(90.0)) * vec4(position, 1.0)).xyz;
+                        float s1 = sin(radians(uP.x / 128.0 * 90.0));
+                        vec3 nP = uP + vec3(0.0, 0.0, time * -30.0);
+                        float n1 = cnoise(nP * 0.08); float n2 = cnoise(nP * 0.06); float n3 = cnoise(nP * 0.4);
+                        vec3 lP = uP + vec3(0.0, n1 * s1 * 8.0 + n2 * s1 * 8.0 + n3 * (abs(s1) * 2.0 + 0.5) + pow(s1, 2.0) * 40.0, 0.0);
+                        vPosition = lP; gl_Position = projectionMatrix * modelViewMatrix * vec4(lP, 1.0);
+                    }
+                `,
+                fragmentShader: `precision highp float; varying vec3 vPosition; void main() { float o = (96.0 - length(vPosition)) / 256.0 * 0.6; gl_FragColor = vec4(vec3(0.6), o); }`
+            });
+            scene.add(new THREE.Mesh(new THREE.PlaneGeometry(256, 256, 256, 256), mat));
+            const clock = new THREE.Clock();
+            function animate() { requestAnimationFrame(animate); uniforms.time.value += clock.getDelta() * 0.5; renderer.render(scene, camera); } animate();
+        }
+
+        /* --- 4. ADDITIONAL LOGIC --- */
+        function initLayeredGoalText() {
+            const data = [{ top: "\u00A0", bottom: "KNOWLEDGE" },{ top: "KNOWLEDGE", bottom: "RESPONSIBLE" },{ top: "RESPONSIBLE", bottom: "WEALTH" },{ top: "WEALTH", bottom: "FITNESS" },{ top: "FITNESS", bottom: "PURPOSE" },{ top: "PURPOSE", bottom: "IMPACT" },{ top: "IMPACT", bottom: "\u00A0" }];
+            const listContainer = document.getElementById('layered-list');
+            const isMobile = window.innerWidth < 768;
+            const lineHeight = isMobile ? 45 : 75;
+            data.forEach((line, i) => {
+                const li = document.createElement('li'); li.className = "layered-item";
+                li.style.height = `${lineHeight}px`; li.style.fontSize = isMobile ? "28px" : "64px";
+                li.style.transform = `translateX(${(i - 3) * (isMobile ? 18 : 35)}px) skew(${(i % 2 === 0 ? "45deg, -20deg" : "0deg, -20deg")}) scaleY(${(i % 2 === 0 ? 0.75 : 1.25)})`;
+                li.innerHTML = `<p style="height:${lineHeight}px; line-height:${lineHeight}px">${line.top}</p><p style="height:${lineHeight}px; line-height:${lineHeight}px">${line.bottom}</p>`;
+                listContainer.appendChild(li);
+            });
+            const tl = gsap.timeline({ paused: true });
+            tl.to("#layered-list p", { y: -lineHeight, duration: 0.8, ease: "power2.out", stagger: 0.08 });
+            document.getElementById('goal-layered-text').addEventListener("mouseenter", () => tl.play());
+            document.getElementById('goal-layered-text').addEventListener("mouseleave", () => tl.reverse());
+        }
+
+        function initCelestialOrb() {
+            const canvas = document.getElementById('celestial-canvas'); const ctx = canvas.getContext('2d');
+            let mouse = { x: window.innerWidth/2, y: window.innerHeight/2 };
+            window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+            const resize = () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; };
+            window.addEventListener('resize', resize); resize();
+            class P { constructor(x, y, r, c, o = false) { this.x=x; this.y=y; this.r=r; this.c=c; this.o=o; this.or=Math.random()*120+60; this.a=Math.random()*Math.PI*2; this.s=Math.random()*0.02+0.01; } draw() { ctx.beginPath(); ctx.arc(this.x, this.y, this.r, 0, Math.PI*2); ctx.fillStyle=this.c; ctx.shadowBlur=this.o?10:30; ctx.shadowColor=this.c; ctx.fill(); } update(cp) { if(this.o){ this.a+=this.s; this.x=cp.x+Math.cos(this.a)*this.or; this.y=cp.y+Math.sin(this.a)*this.or; } this.draw(); } }
+            let cp = { x: canvas.width/2, y: canvas.height/2 }; let ps = [new P(cp.x, cp.y, 12, 'white')]; 
+            for(let i=0; i<30; i++) ps.push(new P(0,0,Math.random()*2+1,`hsl(${Math.random()*40+190},80%,70%)`,true));
+            function animate() { requestAnimationFrame(animate); ctx.clearRect(0,0,canvas.width,canvas.height); cp.x += (mouse.x - cp.x)*0.1; cp.y += (mouse.y - cp.y)*0.1; ps[0].x=cp.x; ps[0].y=cp.y; ps[0].draw(); for(let i=1; i<ps.length; i++) ps[i].update(cp); } animate();
+        }
+
+        function initTypewriter() {
+            const words = [{t:"Learn",c:"#3b82f6"},{t:"Integrate",c:"#00f7ff"},{t:"Develop",c:"#00ff88"}];
+            const el = document.getElementById('typewriter-text');
+            let wIdx=0, cIdx=0, isDel=false;
+            function type() { const cur = words[wIdx]; el.style.color = cur.c; el.textContent = isDel ? cur.t.substring(0, cIdx-1) : cur.t.substring(0, cIdx+1); cIdx = isDel ? cIdx-1 : cIdx+1; let speed = isDel ? 80 : 150; if(!isDel && cIdx === cur.t.length){ speed=2000; isDel=true; } else if(isDel && cIdx === 0){ isDel=false; wIdx=(wIdx+1)%words.length; speed=500; } setTimeout(type, speed); } type();
+        }
+
+        function startMatrix(text) {
+            const container = document.getElementById('matrix-name'); container.innerHTML = '';
+            const items = text.split('').map(c => { const s = document.createElement('span'); s.className = 'matrix-char'; s.innerText = c===' '?'\u00A0':c; container.appendChild(s); return { el: s, c: c, s: c===' ' }; });
+            items.forEach((item, i) => { if (item.s) return; let its = 0, max = 15 + i*2; const int = setInterval(() => { item.el.innerText = Math.random()>0.5?"0":"1"; item.el.classList.add('matrix-glow'); if(its >= max){ clearInterval(int); item.el.innerText = item.c; item.el.classList.remove('matrix-glow'); item.el.classList.add('is-matrix'); } its++; }, 50); });
+        }
+    </script>
+</body>
+</html>
